@@ -1,0 +1,49 @@
+/* App.css */
+* {
+  overflow-x: hidden;
+}
+
+.App {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Custom button style using Outfit */
+.btn-custom {
+  font-family: "Outfit", sans-serif;
+  background-color: #ffffff; /* primary blue */
+  color: white;
+  border-radius: 6px;
+  padding: 0.5rem 1rem;
+  transition: background-color 0.3s ease;
+}
+
+.btn-custom:hover {
+  background-color: #1e40af; /* darker blue on hover */
+}
+.home-container {
+  height: 80vh;
+}
+.search-card {
+  border-radius: 15px;
+  border: none;
+  max-width: 900px;
+  margin: auto;
+  margin-top: 10px;
+}
+i{
+  padding-top: 1px;
+}
+.border-radius{
+  border-radius: 200px;
+}
+.bg-yellowgreen{
+  background-color: rgba(193, 228, 123, 0.892);
+}
+.bg-lightyellow{
+  background-color: rgba(245, 231, 109, 0.821);
+}
+.bg-lightblue{
+  background-color: rgba(143, 200, 207, 0.821);
+}

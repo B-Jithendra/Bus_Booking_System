@@ -1,0 +1,332 @@
+const Bus = require("../models/Bus");
+const Booking = require("../models/Booking");
+const { LOCK_DURATION } = require("../utils/constants");
+
+const getDateRange = (date) => {
+  const start = new Date(date);
+  start.setHours(0, 0, 0, 0);
+  const end = new Date(date);
+  end.setHours(23, 59, 59, 999);
+  return { start, end };
+};
+
+const getBookedSeatsForDate = async (busId, date) => {
+  const { start, end } = getDateRange(date);
+  const bookings = await Booking.find({
+    busId,
+    date: { $gte: start, $lte: end },
+    status: "confirmed",
+  });
+  return bookings.flatMap((b) => b.seats);
+};
+
+const getFilteredBuses = async (filters) => {
+  const {
+    departureCity,
+    arrivalCity,
+    date,
+    isAC,
+    seatType,
+    page = 1,
+    limit = 10,
+    departureTime,
+  } = filters;
+
+  const query = {};
+  const andConditions = [];
+
+  // Departure city + time slot
+  if (departureCity) {
+    const depCity = departureCity.trim();
+    const departureCondition = { stopName: depCity };
+
+    if (departureTime && departureTime.length > 0) {
+      let departureTimeArr =
+        typeof departureTime === "string"
+          ? departureTime.split(",").map((s) => s.trim())
+          : departureTime;
+
+      if (!Array.isArray(departureTimeArr)) {
+        departureTimeArr = [departureTimeArr];
+      }
+
+      const timeConditions = departureTimeArr
+        .map((slot) => {
+          switch (slot) {
+            case "morning":
+              return { departureTime: { $gte: "06:00", $lt: "12:00" } };
+            case "afternoon":
+              return { departureTime: { $gte: "12:00", $lt: "16:00" } };
+            case "evening":
+              return { departureTime: { $gte: "16:00", $lt: "20:00" } };
+            case "night":
+              return {
+                $or: [
+                  { departureTime: { $gte: "20:00" } },
+                  { departureTime: { $lt: "06:00" } },
+                ],
+              };
+            default:
+              return null;
+          }
+        })
+        .filter(Boolean);
+
+      if (timeConditions.length > 0) {
+        departureCondition.$or = timeConditions;
+      }
+    }
+
+    andConditions.push({ stops: { $elemMatch: departureCondition } });
+  }
+
+  // Arrival city
+  if (arrivalCity) {
+    andConditions.push({
+      stops: { $elemMatch: { stopName: arrivalCity.trim() } },
+    });
+  }
+
+  if (andConditions.length > 0) query.$and = andConditions;
+
+  // Date — match against the bus's date array
+  if (date) {
+    const { start, end } = getDateRange(date.trim());
+    query.date = { $elemMatch: { $gte: start, $lte: end } };
+  }
+
+  // AC filter
+  if (isAC) {
+    const acArray = Array.isArray(isAC)
+      ? isAC
+      : isAC.split(",").map((s) => s.trim());
+    const acValues = acArray.map((val) => val.toLowerCase() === "true");
+    if (acValues.length === 1) query.isAC = acValues[0];
+  }
+
+  // Seat type filter
+  if (seatType) {
+    const seatTypesArray = seatType
+      .split(",")
+      .map((s) => s.trim().toLowerCase());
+    query.seatTypes = { $in: seatTypesArray };
+  }
+
+  try {
+    let buses = await Bus.find(query).select("-seats");
+
+    // Enforce departure before arrival in JS
+    if (departureCity && arrivalCity) {
+      buses = buses.filter((bus) => {
+        const depIndex = bus.stops.findIndex(
+          (s) => s.stopName === departureCity.trim(),
+        );
+        const arrIndex = bus.stops.findIndex(
+          (s) => s.stopName === arrivalCity.trim(),
+        );
+        return depIndex !== -1 && arrIndex !== -1 && depIndex < arrIndex;
+      });
+    }
+
+    //  Calculate date-specific availableSeats for each bus
+    if (date) {
+      buses = await Promise.all(
+        buses.map(async (bus) => {
+          const bookedSeats = await getBookedSeatsForDate(bus._id, date);
+          const busObj = bus.toObject();
+          busObj.availableSeats = bus.availableSeats - bookedSeats.length;
+          return busObj;
+        }),
+      );
+    }
+
+    // Paginate after filtering
+    const total = buses.length;
+    if (total === 0) {
+      return {
+        total: 0,
+        page: Number(page),
+        limit: Number(limit),
+        totalPages: 0,
+        buses: [],
+      };
+    }
+
+    const paginated = buses.slice((page - 1) * limit, page * limit);
+
+    return {
+      total,
+      page: Number(page),
+      limit: Number(limit),
+      totalPages: Math.ceil(total / limit),
+      buses: paginated,
+    };
+  } catch (err) {
+    console.error("Error fetching buses:", err);
+    return { message: "Error fetching buses" };
+  }
+};
+
+
+const getBus = async (busId, date) => {
+  try {
+    const bus = await Bus.findById(busId);
+    if (!bus) return { success: false, message: "Bus not found" };
+
+    const bookedSeatNumbers = date
+      ? await getBookedSeatsForDate(busId, date)
+      : [];
+
+    const seats = bus.seats.map((seat) => ({
+      seatNumber: seat.seatNumber,
+      row: seat.row,
+      column: seat.column,
+      seatType: seat.seatType,
+      isAvailable:
+        !bookedSeatNumbers.includes(seat.seatNumber) &&
+        (!seat.lockedUntil || seat.lockedUntil < new Date()),
+    }));
+
+    const availableSeats = seats.filter((s) => s.isAvailable).length;
+
+    return {
+      success: true,
+      bus: {
+        _id: bus._id,
+        name: bus.name,
+        stops: bus.stops,
+        price: bus.price,
+        seatTypes: bus.seatTypes,
+        isAC: bus.isAC,
+        availableSeats,
+        seats,
+      },
+    };
+  } catch (err) {
+    console.error("Error finding bus:", err);
+    return { success: false, message: "Error finding bus" };
+  }
+};
+
+
+const lockSeats = async (busId, seatNumbers, date) => {
+  try {
+    const bus = await Bus.findById(busId);
+    if (!bus) return { success: false, message: "Bus not found" };
+
+    // Get already booked seats for this date
+    const bookedSeatNumbers = date
+      ? await getBookedSeatsForDate(busId, date)
+      : [];
+
+    const lockExpiry = new Date(Date.now() + LOCK_DURATION);
+    const failedSeats = [];
+
+    bus.seats = bus.seats.map((seat) => {
+      if (!seatNumbers.includes(seat.seatNumber)) return seat;
+
+      const isBookedForDate = bookedSeatNumbers.includes(seat.seatNumber);
+      const isCurrentlyLocked =
+        seat.lockedUntil && seat.lockedUntil > new Date();
+
+      if (isBookedForDate || isCurrentlyLocked) {
+        failedSeats.push(seat.seatNumber);
+        return seat;
+      }
+
+      seat.lockedUntil = lockExpiry;
+      return seat;
+    });
+
+    if (failedSeats.length > 0) {
+      return {
+        success: false,
+        message: `Seats ${failedSeats.join(", ")} are already booked or locked`,
+      };
+    }
+
+    await bus.save();
+    return { success: true, lockedUntil: lockExpiry };
+  } catch (err) {
+    console.error("Error locking seats:", err);
+    return { success: false, message: "Error locking seats" };
+  }
+};
+
+
+const bookSeats = async (busId, seatNumbers, passengerDetails, date) => {
+
+  try {
+    const bus = await Bus.findById(busId);
+    if (!bus) return { success: false, message: "Bus not found" };
+
+    if (!date) return { success: false, message: "Travel date is required" };
+
+    // Check seats already booked for this date
+    const bookedSeatNumbers = await getBookedSeatsForDate(busId, date);
+    for (const seatNumber of seatNumbers) {
+      if (bookedSeatNumbers.includes(seatNumber)) {
+        return {
+          success: false,
+          message: `Seat ${seatNumber} is already booked for this date`,
+        };
+      }
+    }
+
+    // Check seats exist and are not locked by someone else
+    for (const seatNumber of seatNumbers) {
+      const seat = bus.seats.find((s) => s.seatNumber === seatNumber);
+      if (!seat) {
+        return { success: false, message: `Seat ${seatNumber} not found` };
+      }
+      
+    }
+
+    // Clear locks for booked seats
+    bus.seats = bus.seats.map((seat) => {
+      if (seatNumbers.includes(seat.seatNumber)) {
+        seat.lockedUntil = null;
+      }
+      return seat;
+    });
+    await bus.save();
+
+    const totalPrice = seatNumbers.length * bus.price;
+    // In bookSeats service, parse age to Number before saving
+    const parsedPassengerDetails = passengerDetails.map((p) => ({
+      ...p,
+      age: Number(p.age),
+    }));
+    const booking = new Booking({
+      busId,
+      seats: seatNumbers,
+      passengerDetails: parsedPassengerDetails, 
+      totalPrice,
+      date: new Date(date),
+      status: "confirmed",
+    });
+    const validationError = booking.validateSync();
+    if (validationError) {
+      console.log(
+        "Mongoose validation error:",
+        JSON.stringify(validationError.errors, null, 2),
+      );
+      return { success: false, message: validationError.message };
+    }
+
+    await booking.save();
+
+    return { success: true, bookingId: booking.bookingId, totalPrice };
+  } catch (err) {
+    console.error("Error booking seats:", err);
+    return { success: false, message: "Error booking seats" };
+  }
+};
+
+
+module.exports = {
+  getFilteredBuses,
+  getBus,
+  lockSeats,
+  bookSeats,
+};
