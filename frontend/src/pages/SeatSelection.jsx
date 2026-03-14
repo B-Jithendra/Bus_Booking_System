@@ -111,7 +111,7 @@ export default function SeatSelection() {
 
   if (loading) {
     return (
-      <div className="text-center mt-5">
+      <div className="text-center mt-5 d-flex align-items-center justify-content-center" style={{ minHeight: "60vh" }}>
         <div className="spinner-border text-primary" role="status">
           <span className="visually-hidden">Loading...</span>
         </div>

@@ -47,6 +47,6 @@ i{
 .bg-lightblue{
   background-color: rgba(143, 200, 207, 0.821);
 }
-.visually-hidden{
-  overflow-y: hidden;
+.overflow-hidden{
+  overflow: hidden;
 }

@@ -6,11 +6,11 @@ export default function BusList() {
   const [filter, setFilter] = useState(false);
   const [buses, setBuses] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [searchParams] = useSearchParams(); 
+  const [searchParams] = useSearchParams();
   const [page, setPage] = useState(1);
   const [limit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
-  const [total, setTotal] = useState(0); 
+  const [total, setTotal] = useState(0);
   const [filters, setFilters] = useState({
     seatType: [],
     isAC: [],
@@ -44,7 +44,7 @@ export default function BusList() {
       const res = await getBuses(params);
       setBuses(res?.data?.buses || []);
       setTotalPages(res?.data?.totalPages || 1);
-      setTotal(res?.data?.total || 0); 
+      setTotal(res?.data?.total || 0);
     } catch (error) {
       console.error("Error fetching buses:", error);
     } finally {
@@ -161,7 +161,10 @@ export default function BusList() {
         {/* Bus List */}
         <div className={filter ? "col-lg-9" : "col-12"}>
           {loading ? (
-            <div className="text-center my-4">
+            <div
+              className="d-flex justify-content-center align-items-center"
+              style={{ minHeight: "60vh" }}
+            >
               <div className="spinner-border text-primary" role="status">
                 <span className="visually-hidden">Loading...</span>
               </div>
@@ -172,7 +175,9 @@ export default function BusList() {
                 <div className="card-body">
                   <div className="row">
                     <div className="col-lg-6 col-12 mb-2">
-                      <h5 className="card-title pt-2 ps-2 overflow-y-hidden">{bus.name}</h5>
+                      <h5 className="card-title pt-2 ps-2 overflow-y-hidden">
+                        {bus.name}
+                      </h5>
                       <p className="card-text p-2">
                         <i className="fa-regular fa-clock me-2"></i>
                         <span className="outfit-font-lighter">
@@ -187,20 +192,18 @@ export default function BusList() {
                             {bus.stops[bus.stops.length - 1]?.stopName}
                           </span>
                         </span>
-                      
+
                         <span className="d-block mt-1">
                           <span className="">
                             <span className="badge bg-yellowgreen text-dark mt-2 me-2">
-                            {bus.seatTypes?.join(", ")}
+                              {bus.seatTypes?.join(", ")}
                             </span>
                             <span className="badge bg-lightblue text-dark mt-2 me-2">
-                            {bus.isAC ? "AC" : "Non-AC"}
+                              {bus.isAC ? "AC" : "Non-AC"}
                             </span>
                             <span className="badge bg-lightyellow text-dark mt-2">
-                              {bus.availableSeats}{" "}
-                            seats left
+                              {bus.availableSeats} seats left
                             </span>
-                           
                           </span>
                         </span>
                       </p>
