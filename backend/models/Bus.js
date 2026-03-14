@@ -6,7 +6,7 @@ const stopSchema = new mongoose.Schema(
     arrivalTime: { type: String },
     departureTime: { type: String },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const seatSchema = new mongoose.Schema(
@@ -19,9 +19,10 @@ const seatSchema = new mongoose.Schema(
       enum: ["normal", "sleeper", "semi-sleeper"],
       required: true,
     },
-    isAvailable: { type: Boolean, default: true }, 
+    isAvailable: { type: Boolean, default: true },
+    lockedUntil: { type: Date, default: null },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const busSchema = new mongoose.Schema(
@@ -38,7 +39,7 @@ const busSchema = new mongoose.Schema(
     isAC: { type: Boolean, default: false },
     date: { type: [Date], required: true },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 module.exports = mongoose.model("Bus", busSchema);
