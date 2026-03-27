@@ -7,8 +7,9 @@ import SeatSelection from './pages/SeatSelection'
 import Navbar from './components/Navbar'
 import Contact from './pages/Contact'
 import BookingConfirmation from './pages/BookingConfirmation'
-import BookingSuccess from './pages/BookingSuccess' // ✅ add this
+import BookingSuccess from './pages/BookingSuccess'
 import AdminPage from './pages/AdminPage'
+import MyBookings from './pages/MyBookings'
 function App() {
   return (
     <BrowserRouter>
@@ -20,7 +21,9 @@ function App() {
         <Route path="/contact" element={<Contact />} />
         <Route path="/booking/:busId" element={<BookingConfirmation />} />
         <Route path="/booking-success/:bookingId" element={<BookingSuccess />} />
-        <Route path="//admin/bookings" element={<AdminPage />} />
+        <Route path="/admin/bookings" element={<AdminPage />} />
+        <Route path="/getMyBookings" element={<MyBookings />} />
+
 
       </Routes>
     </BrowserRouter>

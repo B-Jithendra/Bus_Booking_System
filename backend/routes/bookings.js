@@ -9,4 +9,6 @@ router.post("/:busId/book", bookingController.bookSeats);
 
 router.get("/", bookingController.getAllBookings);
 
+router.get("/getMyBooking", bookingController.getMyBooking);
+
 module.exports = router;

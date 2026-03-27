@@ -24,7 +24,8 @@ function BookingConfirmation() {
   const [passengers, setPassengers] = useState(
     selectedSeats.map(() => ({ name: "", age: "", gender: "" }))
   );
-
+  const [email, setEmail] = useState("");
+  // console.log(email);
   // Redirect if no state (direct URL access)
   useEffect(() => {
     if (!selectedSeats.length || !date) {
@@ -100,10 +101,14 @@ function BookingConfirmation() {
       setError("Travel date is missing. Please go back and search again.");
       return;
     }
-
+    if (!email) {
+      setError("Email is required");
+      return;
+    }
+    console.log(email)
     try {
       setSubmitting(true);
-      const res = await bookSeats(busId, selectedSeats, passengers, date);
+      const res = await bookSeats(busId, selectedSeats, passengers, date, email);
       console.log(res.data)
       if (res.data.success) {
         navigateTo(`/booking-success/${res.data.bookingId}`, {
@@ -153,8 +158,13 @@ function BookingConfirmation() {
       )}
 
       {error && <div className="alert alert-danger">{error}</div>}
-
+      <div className="card p-3 mb-4">
+        <div>
+          <input type="email"className="form-control" placeholder="Enter the email" onChange={(e) => setEmail(e.target.value)} />
+        </div>
+      </div>
       <div className="row g-3">
+
         {/* Passenger Details */}
         <div className="col-12 col-md-8">
           <div className="card p-3 border">

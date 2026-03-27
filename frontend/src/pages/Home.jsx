@@ -11,6 +11,13 @@ function Home() {
             Login as Admin
           </button>
         </div>
+
+        <div className="justify-content-end text-end p-2 pt-4 pe-4">
+          <button className="btn btn-primary" onClick={()=> navigateTo('/getMyBookings')}>
+            <i class="fa-solid fa-user-tie"></i>
+            My Bookings
+          </button>
+        </div>
       <div className="container d-flex flex-column justify-content-center align-items-center home-container">
        
         <h1 className="content fs-1 overflow-y-hidden">Find Your Bus Now</h1>

@@ -15,7 +15,7 @@ const passengerSchema = new mongoose.Schema(
     age: { type: Number, required: true, min: 1, max: 120 },
     gender: { type: String, enum: ["male", "female", "other"], required: true },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const bookingSchema = new mongoose.Schema(
@@ -35,8 +35,12 @@ const bookingSchema = new mongoose.Schema(
       enum: ["confirmed", "cancelled"],
       default: "confirmed",
     },
+    email:{
+      type:String,
+      required:true
+    }
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 bookingSchema.index({ busId: 1, date: 1 });

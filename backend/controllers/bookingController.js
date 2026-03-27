@@ -35,7 +35,7 @@ exports.lockSeats = async (req, res, next) => {
 exports.bookSeats = async (req, res, next) => {
   try {
     const { busId } = req.params;
-    const { seatNumbers, passengerDetails, date } = req.body;
+    const { seatNumbers, passengerDetails, date,email } = req.body;
 
     // Validate required fields
     if (!busId || !seatNumbers || !passengerDetails || !date) {
@@ -66,13 +66,20 @@ exports.bookSeats = async (req, res, next) => {
       });
     }
 
+    if(!email){
+      return res.status(400).json({
+        success: false,
+        message: "Email is required",
+      });
+    }
+
     // parse age to Number before passing to service
     const parsedPassengers = passengerDetails.map((p) => ({
       ...p,
       age: Number(p.age),
     }));
 
-    const result = await busService.bookSeats(busId, seatNumbers, parsedPassengers, date);
+    const result = await busService.bookSeats(busId, seatNumbers, parsedPassengers, date,email);
   
 
     if (!result.success) {
@@ -109,4 +116,26 @@ exports.getAllBookings = async (req, res, next) => {
   } catch (err) {
     next(err);
   }
+
+ 
 };
+ exports.getMyBooking = async(req,res,next) =>{
+    try{
+      console.log(req)
+      const {email} = req.query;
+      console.log(email)
+      if(!email){
+        return res.json({message:"email is required", success:false})
+      };
+      console.log(email)
+      const bookings = await busService.getMyBookings(email);
+      if(bookings.length <=0) return res.json({success:false, message:"Bookings not found with that email"})
+      return res.status(200).json({
+        success:true,
+      bookings,
+    });
+    }catch(err){
+      console.log(err)
+      next(err);
+    }
+  };

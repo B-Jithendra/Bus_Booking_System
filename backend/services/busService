@@ -254,7 +254,7 @@ const lockSeats = async (busId, seatNumbers, date) => {
 };
 
 
-const bookSeats = async (busId, seatNumbers, passengerDetails, date) => {
+const bookSeats = async (busId, seatNumbers, passengerDetails, date,email) => {
 
   try {
     const bus = await Bus.findById(busId);
@@ -297,6 +297,9 @@ const bookSeats = async (busId, seatNumbers, passengerDetails, date) => {
       ...p,
       age: Number(p.age),
     }));
+        if(!email){
+      return { success: false, message: `Email is required` };
+    }
     const booking = new Booking({
       busId,
       seats: seatNumbers,
@@ -304,6 +307,7 @@ const bookSeats = async (busId, seatNumbers, passengerDetails, date) => {
       totalPrice,
       date: new Date(date),
       status: "confirmed",
+      email,
     });
     const validationError = booking.validateSync();
     if (validationError) {
@@ -322,11 +326,18 @@ const bookSeats = async (busId, seatNumbers, passengerDetails, date) => {
     return { success: false, message: "Error booking seats" };
   }
 };
-
+const getMyBookings = async(email) =>{
+  console.log(email)
+  const bookings = await Booking.find({
+    email
+  })
+  return bookings;
+}
 
 module.exports = {
   getFilteredBuses,
   getBus,
   lockSeats,
   bookSeats,
+  getMyBookings
 };
